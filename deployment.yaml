@@ -1,36 +1,21 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: chatbot-deployment
+  name: my-app
 spec:
-  replicas: 3
+  replicas: 1
   selector:
     matchLabels:
-      app: chatbot
+      app: my-app
   template:
     metadata:
       labels:
-        app: chatbot
+        app: my-app
     spec:
       containers:
-        - name: chatbot
-          image: trivenimali/chatbot:latest
-          ports:
-            - containerPort: 3000
-        - name: mysql
-          image: mysql:8.0
-          env:
-            - name: MYSQL_ROOT_PASSWORD
-              value: "rootpassword"
-            - name: MYSQL_DATABASE
-              value: "chatbotdb"
-          ports:
-            - containerPort: 3306
-          volumeMounts:
-            - name: mysql-pvc
-              mountPath: /var/lib/mysql
-      volumes:
-        - name: mysql-pvc
-          persistentVolumeClaim:
-            claimName: mysql-pvc
+      - name: app-container
+        image: karnank25/my-app:latest
+        ports:
+        - containerPort: 3000
+
 

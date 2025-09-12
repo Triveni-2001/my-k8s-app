@@ -1,43 +1,38 @@
 pipeline {
     agent any
-
     environment {
-        DOCKER_IMAGE = "trivenimali/chatbot:latest"
-        DOCKER_CREDENTIALS = credentials('dockerhub-credentials')
+        // Path to your kubeconfig on Jenkins server
+        KUBECONFIG = '/var/lib/jenkins/.kube/config'
     }
-
     stages {
         stage('Checkout') {
             steps {
-                git branch: 'main', url: 'https://github.com/Shanthaveer/chatbot1.git'
+                git branch: 'main',
+                    url: 'https://github.com/karnank25/devopsdemo.git'
             }
         }
-        stage('Build Docker Image') {
+        stage('Build and Push Docker Image') {
             steps {
-                script {
-                    docker.build(DOCKER_IMAGE, './app')
-                }
-            }
-        }
-        stage('Push Docker Image') {
-            steps {
-                script {
-                    docker.withRegistry('https://index.docker.io/v1/', DOCKER_CREDENTIALS) {
-                        docker.image(DOCKER_IMAGE).push()
+                withCredentials([usernamePassword(
+                    credentialsId: 'docker-hub',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    script {
+                        def imageName = "${DOCKER_USER}/my-app:latest"
+                        sh "docker build -t ${imageName} ."
+                        sh "docker login -u $DOCKER_USER -p $DOCKER_PASS"
+                        sh "docker push ${imageName}"
                     }
                 }
             }
         }
         stage('Deploy to Kubernetes') {
             steps {
-                script {
-                    sh 'kubectl apply -f k8s/pvc-pv.yaml'
-                    sh 'kubectl apply -f k8s/deployment.yaml'
-                    sh 'kubectl apply -f k8s/service.yaml'
-                    sh 'kubectl apply -f k8s/ingress.yaml'
-                }
+                // Apply Deployment and Service
+                sh 'kubectl apply -f deploy.yaml --insecure-skip-tls-verify=true'
+                sh 'kubectl apply -f service.yaml --insecure-skip-tls-verify=true'
             }
         }
     }
 }
-
